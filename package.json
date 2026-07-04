@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && prisma migrate deploy && next build",
+    "build": "prisma generate && next build",
+    "vercel-build": "prisma generate && bash scripts/vercel-build.sh",
     "start": "next start",
     "lint": "next lint",
     "postinstall": "prisma generate",
@@ -12,7 +13,9 @@
     "prisma:migrate": "prisma migrate dev",
     "seed": "tsx -r tsconfig-paths/register scripts/seed.ts",
     "neon:import": "bash scripts/neon-import.sh",
-    "neon:schema": "bash scripts/neon-import.sh --schema-only"
+    "neon:schema": "bash scripts/neon-import.sh --schema-only",
+    "prisma:deploy": "prisma migrate deploy",
+    "prisma:baseline": "bash scripts/prisma-baseline.sh"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.110.0",

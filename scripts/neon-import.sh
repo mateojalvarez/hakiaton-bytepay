@@ -77,10 +77,26 @@ apply_schema() {
   DATABASE_URL="$NEON_URL" npx prisma migrate deploy
 }
 
+baseline_schema() {
+  echo "→ Registrando historial de migraciones (baseline)..."
+  DATABASE_URL="$NEON_URL" bash "$ROOT_DIR/scripts/prisma-baseline.sh"
+}
+
 import_data_only() {
   pg_dump_local
   pg_restore_neon
   rm -f "$DUMP_FILE"
+}
+
+import_full() {
+  # Restaurar dump primero; migrate deploy antes del restore borra _prisma_migrations.
+  import_data_only
+  if DATABASE_URL="$NEON_URL" npx prisma migrate deploy 2>/dev/null; then
+    echo "→ migrate deploy OK tras restore."
+  else
+    echo "→ migrate deploy falló (DB con tablas sin historial). Aplicando baseline..."
+    baseline_schema
+  fi
 }
 
 case "$MODE" in
@@ -93,8 +109,7 @@ case "$MODE" in
     echo "✓ Datos importados en Neon."
     ;;
   full)
-    apply_schema
-    import_data_only
+    import_full
     echo "✓ Schema + datos importados en Neon."
     ;;
 esac
