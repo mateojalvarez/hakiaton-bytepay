@@ -1,0 +1,239 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AlertSeverity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum CaseStatus {
+  OPEN
+  IN_REVIEW
+  ESCALATED
+  CLOSED
+}
+
+enum CaseDecision {
+  PENDING
+  FALSE_POSITIVE
+  CONFIRM_ROS
+}
+
+enum CaseEventType {
+  SYSTEM
+  COMMENT
+  STATUS_CHANGE
+  ASSIGNMENT
+  DECISION
+  ACTION
+}
+
+enum TypologyStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+}
+
+enum NormativeCheckResult {
+  OK
+  WARN
+  PENDING
+}
+
+model Dataset {
+  id                 String          @id @default(cuid())
+  label              String
+  sourceFile         String?
+  accountCount       Int             @default(0)
+  transactionCount   Int             @default(0)
+  sessionCount       Int             @default(0)
+  profileChangeCount Int             @default(0)
+  createdAt          DateTime        @default(now())
+  accounts           Account[]
+  transactions       Transaction[]
+  sessions           Session[]
+  profileChanges     ProfileChange[]
+  alerts             Alert[]
+  cases              Case[]
+
+  @@index([createdAt])
+}
+
+model Account {
+  id                                String   @id @default(cuid())
+  datasetId                         String
+  accountId                         String
+  titular                           String
+  categoriaDeclarada                String?
+  fechaAlta                         DateTime?
+  diasAntiguedad                    Int?
+  ingresoDeclaradoMensual           Float    @default(0)
+  montoIngresado30d                 Float    @default(0)
+  montoEgresado30d                  Float    @default(0)
+  contrapartesDistintas30d          Int      @default(0)
+  saldoNeto30d                      Float    @default(0)
+  montoIngresadoBaseline60d         Float    @default(0)
+  montoEgresadoBaseline60d          Float    @default(0)
+  contrapartesDistintasBaseline60d  Int      @default(0)
+  ratioIngresoDeclarado             Float    @default(0)
+  ratioEgresoIngreso                Float    @default(0)
+  ratioMontoVsBase                  Float    @default(0)
+  ratioContrapartesVsBase           Float    @default(0)
+  maxTransacciones10min             Int      @default(0)
+  nTransaccionesCercaUmbral30d      Int      @default(0)
+  alertaSistemaActual               Boolean  @default(false)
+  sospechaCuentaMula                Boolean  @default(false)
+  falsoPositivoSistemaActual        Boolean  @default(false)
+  falsoNegativoSistemaActual        Boolean  @default(false)
+  tipoMula                          String?
+  riskScore                         Int      @default(0)
+  signals                           Json     @default("[]")
+  dataset                           Dataset  @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+
+  @@unique([datasetId, accountId])
+  @@index([accountId])
+  @@index([tipoMula])
+}
+
+model Transaction {
+  id            String   @id @default(cuid())
+  datasetId     String
+  transactionId String
+  accountId     String
+  fechaHora     DateTime
+  tipo          String
+  monto         Float
+  contraparte   String
+  canal         String
+  dataset       Dataset  @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+
+  @@unique([datasetId, transactionId])
+  @@index([datasetId, accountId, fechaHora])
+  @@index([datasetId, contraparte])
+}
+
+model Session {
+  id             String   @id @default(cuid())
+  datasetId      String
+  sessionId      String
+  accountId      String
+  fechaHora      DateTime
+  deviceId       String
+  tipoConexion   String
+  ciudad         String?
+  pais           String?
+  latitud        Float?
+  longitud       Float?
+  accion         String
+  dataset        Dataset  @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+
+  @@unique([datasetId, sessionId])
+  @@index([datasetId, accountId, fechaHora])
+  @@index([datasetId, deviceId])
+  @@index([tipoConexion])
+}
+
+model ProfileChange {
+  id                         String   @id @default(cuid())
+  datasetId                  String
+  changeId                   String
+  accountId                  String
+  fechaHora                  DateTime
+  campoModificado            String
+  seguidoDeIntentoRetiro1h   Boolean  @default(false)
+  dataset                    Dataset  @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+
+  @@unique([datasetId, changeId])
+  @@index([datasetId, accountId, fechaHora])
+}
+
+model Alert {
+  id          String        @id @default(cuid())
+  datasetId   String
+  caseId      String?
+  accountId   String
+  category    String
+  rule        String
+  severity    AlertSeverity
+  weight      Int
+  scoreImpact Int
+  reason      String
+  evidence    Json
+  createdAt   DateTime      @default(now())
+  dataset     Dataset       @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  case        Case?         @relation(fields: [caseId], references: [id], onDelete: SetNull)
+
+  @@index([datasetId, accountId])
+  @@index([severity])
+}
+
+model Case {
+  id               String         @id @default(cuid())
+  datasetId        String
+  accountId        String
+  status           CaseStatus     @default(OPEN)
+  assignee         String?
+  decision         CaseDecision   @default(PENDING)
+  riskScore        Int
+  detectedTypes    String[]       @default([])
+  suggestedActions String[]       @default([])
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  dataset          Dataset        @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  alerts           Alert[]
+  events           CaseEvent[]
+
+  @@unique([datasetId, accountId])
+  @@index([status])
+  @@index([riskScore])
+}
+
+model CaseEvent {
+  id        String        @id @default(cuid())
+  caseId    String
+  type      CaseEventType
+  author    String        @default("Sistema")
+  message   String
+  metadata  Json?
+  createdAt DateTime      @default(now())
+  case      Case          @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([caseId, createdAt])
+}
+
+model NormativeCheckLog {
+  id        String               @id @default(cuid())
+  norma     String
+  resultado NormativeCheckResult
+  link      String?
+  createdAt DateTime             @default(now())
+
+  @@index([createdAt])
+}
+
+model InvestigationTypology {
+  id               String         @id @default(cuid())
+  slug             String         @unique
+  name             String
+  description      String
+  pillar           String
+  pillarLabel      String
+  sourcePrompt     String
+  detectionHints   Json
+  suggestedWeight  Int?
+  suggestedActions String[]       @default([])
+  status           TypologyStatus @default(PENDING_APPROVAL)
+  createdAt        DateTime       @default(now())
+  reviewedAt       DateTime?
+  reviewNotes      String?
+
+  @@index([status])
+  @@index([createdAt])
+}
