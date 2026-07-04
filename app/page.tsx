@@ -10,7 +10,6 @@ import { GlossarySection } from "@/components/GlossarySection";
 import { NormativaLogPanel } from "@/components/NormativaLogPanel";
 import { DASHBOARD_NAV, QuickNav } from "@/components/QuickNav";
 import { ScoreExplorer } from "@/components/ScoreExplorer";
-import { SignalGapsSection } from "@/components/SignalGapsSection";
 import { UploadPanel } from "@/components/UploadPanel";
 import { classifyEbr, ebrSegmentLabel } from "@/lib/detection/ebr";
 import { prisma } from "@/lib/db";
@@ -214,7 +213,6 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         <ScoreExplorer datasetId={dataset.id} datasetLabel={dataset.label} />
       </section>
 
-      <SignalGapsSection />
       <DataTreatmentSection />
 
       <Dashboard

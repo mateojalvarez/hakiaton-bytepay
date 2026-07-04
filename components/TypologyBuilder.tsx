@@ -119,6 +119,11 @@ export function TypologyBuilder() {
           >
             {loading ? "Generando..." : "Generar tipología"}
           </button>
+          {prompt.trim().length > 0 && prompt.trim().length < 20 ? (
+            <span className="muted" style={{ fontSize: "12px" }}>
+              Mínimo 20 caracteres ({prompt.trim().length}/20)
+            </span>
+          ) : null}
           {proposal ? (
             <button
               className="btn ghost"
